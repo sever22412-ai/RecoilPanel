@@ -1,4 +1,5 @@
 package com.recoil.panel;
+
 import android.app.*;
 import android.content.Intent;
 import android.graphics.Color;
@@ -6,13 +7,13 @@ import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.*;
-import android.widget.*;
-import java.util.concurrent.atomic.AtomicInteger;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 public class OverlayService extends Service {
     private WindowManager wm;
     private View panel;
-    private Button toggleBtn;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -22,7 +23,7 @@ public class OverlayService extends Service {
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.createNotificationChannel(ch);
             Notification n = new Notification.Builder(this, chId)
-                    .setContentTitle("Recoil Panel").setContentText("Панель активна")
+                    .setContentTitle("Recoil Panel").setContentText("Активна")
                     .setSmallIcon(android.R.drawable.ic_menu_compass).build();
             startForeground(1, n);
         }
@@ -31,24 +32,29 @@ public class OverlayService extends Service {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setBackgroundColor(Color.parseColor("#AA000000"));
-        root.setPadding(12, 8, 12, 8);
+        root.setPadding(10, 6, 10, 6);
 
         TextView drag = new TextView(this);
-        drag.setText(" ⠿ "); drag.setTextColor(Color.WHITE); drag.setTextSize(20);
+        drag.setText(" ⠿ "); drag.setTextColor(Color.WHITE); drag.setTextSize(18);
         root.addView(drag);
 
         Button minus = new Button(this); minus.setText("-");
         minus.setOnClickListener(v -> RecoilService.dy = Math.max(20, RecoilService.dy - 20));
         root.addView(minus);
 
-        toggleBtn = new Button(this); toggleBtn.setText("OFF");
-        toggleBtn.setTextColor(Color.WHITE); toggleBtn.setBackgroundColor(Color.RED);
-        toggleBtn.setOnClickListener(v -> toggle());
-        root.addView(toggleBtn);
+        Button swipe = new Button(this); swipe.setText("СВАЙП");
+        swipe.setTextColor(Color.WHITE); swipe.setBackgroundColor(Color.parseColor("#0066CC"));
+        swipe.setOnClickListener(v -> RecoilService.triggerSwipe());
+        root.addView(swipe);
 
         Button plus = new Button(this); plus.setText("+");
         plus.setOnClickListener(v -> RecoilService.dy += 20);
         root.addView(plus);
+
+        Button exit = new Button(this); exit.setText("X");
+        exit.setTextColor(Color.WHITE); exit.setBackgroundColor(Color.RED);
+        exit.setOnClickListener(v -> stopSelf());
+        root.addView(exit);
 
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -57,7 +63,7 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.START; lp.x = 40; lp.y = 500;
+        lp.gravity = Gravity.TOP | Gravity.START; lp.x = 100; lp.y = 120;
 
         drag.setOnTouchListener(new View.OnTouchListener() {
             int sx, sy; float tx, ty;
@@ -74,12 +80,6 @@ public class OverlayService extends Service {
         });
         panel = root;
         wm.addView(panel, lp);
-    }
-
-    private void toggle() {
-        RecoilService.running = !RecoilService.running;
-        if (RecoilService.running) { toggleBtn.setText("ON"); toggleBtn.setBackgroundColor(Color.parseColor("#008800")); }
-        else { toggleBtn.setText("OFF"); toggleBtn.setBackgroundColor(Color.RED); }
     }
 
     @Override public void onDestroy() { if (panel != null) wm.removeView(panel); super.onDestroy(); }
